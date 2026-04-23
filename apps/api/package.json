@@ -1,0 +1,14 @@
+{
+  "name": "@aff/api",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --import tsx src/server.ts",
+    "build": "echo \"No build step required for @aff/api\"",
+    "preview": "node --import tsx src/server.ts"
+  },
+  "dependencies": {
+    "@aff/shared": "^1.0.0"
+  }
+}

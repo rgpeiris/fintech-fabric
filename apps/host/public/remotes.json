@@ -1,0 +1,78 @@
+{
+  "schemaVersion": "1.0",
+  "environments": {
+    "development": {
+      "remotes": {
+        "dashboard": {
+          "url": "http://localhost:3001/assets/remoteEntry.js",
+          "origin": "http://localhost:3001",
+          "version": "1.0.0"
+        },
+        "catalog": {
+          "url": "http://localhost:3002/assets/remoteEntry.js",
+          "origin": "http://localhost:3002",
+          "version": "1.0.0"
+        },
+        "health": {
+          "url": "http://localhost:3003/assets/remoteEntry.js",
+          "origin": "http://localhost:3003",
+          "version": "1.0.0"
+        },
+        "trace": {
+          "url": "http://localhost:3004/assets/remoteEntry.js",
+          "origin": "http://localhost:3004",
+          "version": "1.0.0"
+        },
+        "alerts": {
+          "url": "http://localhost:3005/assets/remoteEntry.js",
+          "origin": "http://localhost:3005",
+          "version": "1.0.0"
+        }
+      },
+      "policy": {
+        "requireHTTPS": false,
+        "enforceIntegrity": false,
+        "note": "Development environment — TLS and SRI disabled intentionally"
+      }
+    },
+    "production": {
+      "remotes": {
+        "dashboard": {
+          "url": "https://dashboard.aff.internal/assets/remoteEntry.js",
+          "origin": "https://dashboard.aff.internal",
+          "version": "1.0.0",
+          "integrity": "sha384-REPLACE_AFTER_CI_BUILD"
+        },
+        "catalog": {
+          "url": "https://catalog.aff.internal/assets/remoteEntry.js",
+          "origin": "https://catalog.aff.internal",
+          "version": "1.0.0",
+          "integrity": "sha384-REPLACE_AFTER_CI_BUILD"
+        },
+        "health": {
+          "url": "https://health.aff.internal/assets/remoteEntry.js",
+          "origin": "https://health.aff.internal",
+          "version": "1.0.0",
+          "integrity": "sha384-REPLACE_AFTER_CI_BUILD"
+        },
+        "trace": {
+          "url": "https://trace.aff.internal/assets/remoteEntry.js",
+          "origin": "https://trace.aff.internal",
+          "version": "1.0.0",
+          "integrity": "sha384-REPLACE_AFTER_CI_BUILD"
+        },
+        "alerts": {
+          "url": "https://alerts.aff.internal/assets/remoteEntry.js",
+          "origin": "https://alerts.aff.internal",
+          "version": "1.0.0",
+          "integrity": "sha384-REPLACE_AFTER_CI_BUILD"
+        }
+      },
+      "policy": {
+        "requireHTTPS": true,
+        "enforceIntegrity": true,
+        "note": "Production — all remotes must be HTTPS and integrity must be populated by CI before promotion"
+      }
+    }
+  }
+}

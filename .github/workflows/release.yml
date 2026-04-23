@@ -1,0 +1,109 @@
+name: AFF MFE Production Release
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Axonect Fintech Fabric — Signed Artifact Promotion Pipeline
+#
+# This workflow implements:
+#   - Reproducible production builds via ci-build.mjs
+#   - SLSA-compatible provenance attestation (GitHub native)
+#   - Per-remote artifact signing via Cosign (keyless, OIDC-backed)
+#   - Immutable release tagging with sha-pinned manifest
+#   - Deployment gate: integrity hashes must match CI-computed values
+# ─────────────────────────────────────────────────────────────────────────────
+
+on:
+  push:
+    tags:
+      - 'v[0-9]*.[0-9]*.[0-9]*'   # glob: matches v1.0.0, v12.3.4, etc.
+  workflow_dispatch:                # allow manual promotion from the Actions UI
+    inputs:
+      dry_run:
+        description: 'Dry run (build + sign, skip GitHub Release creation)'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write        # create GitHub Release
+  id-token: write        # OIDC token for keyless Cosign signing
+  attestations: write    # SLSA provenance
+
+jobs:
+  build-and-sign:
+    name: Production Build + Sign
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Full CI production build (SRI + integrity gate)
+        run: node ci-build.mjs --skip-restore
+        # ci-build.mjs computes real SHA-384 hashes, patches remotes.json,
+        # runs vite build --mode production (policy guard enforced), then
+        # --skip-restore keeps the patched manifest in the release artifact.
+
+      - name: Verify remotes.json has no placeholder hashes
+        run: |
+          if grep -r "REPLACE_AFTER_CI_BUILD" apps/host/public/remotes.json; then
+            echo "ERROR: Placeholder integrity values found in release manifest."
+            exit 1
+          fi
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@053f9b74638557590800a301da1ba82351507e2c # v3.8.1
+
+      - name: Sign remote artifacts (keyless OIDC)
+        run: |
+          for app in dashboard catalog health trace alerts; do
+            cosign sign-blob \
+              --yes \
+              --output-signature "apps/${app}/dist/assets/remoteEntry.js.sig" \
+              "apps/${app}/dist/assets/remoteEntry.js"
+          done
+          cosign sign-blob \
+            --yes \
+            --output-signature "apps/host/dist/assets/index.sig" \
+            "apps/host/dist/index.html"
+
+      - name: Generate SLSA provenance attestation
+        uses: actions/attest-build-provenance@ef244123eb79f2f7a7e75d99086184180e6d0018 # v1.4.4
+        with:
+          subject-path: |
+            apps/dashboard/dist/assets/remoteEntry.js
+            apps/catalog/dist/assets/remoteEntry.js
+            apps/health/dist/assets/remoteEntry.js
+            apps/trace/dist/assets/remoteEntry.js
+            apps/alerts/dist/assets/remoteEntry.js
+            apps/host/dist/index.html
+
+      - name: Bundle release artifacts
+        run: |
+          tar -czf aff-release-${{ github.ref_name }}.tar.gz \
+            apps/*/dist \
+            apps/host/public/remotes.json \
+            packages/shared/dist
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@6cbd405e2c4e67a21c47fa9e383d020e4e28b836 # v2.3.3
+        with:
+          files: aff-release-${{ github.ref_name }}.tar.gz
+          generate_release_notes: true
+          body: |
+            ## Axonect Fintech Fabric ${{ github.ref_name }}
+
+            ### Integrity Manifest
+            Remote SRI hashes are embedded in `remotes.json` inside the release archive.
+            Verify with: `cosign verify-blob --signature <file>.sig <file>`
+
+            ### Deployment
+            Extract archive, deploy each `apps/<remote>/dist/` to its CDN origin,
+            then deploy `apps/host/dist/` to the shell host.
+            The `remotes.json` in the archive contains verified HTTPS URLs and hashes.

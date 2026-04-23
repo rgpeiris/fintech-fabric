@@ -1,0 +1,5 @@
+{
+  "name": "BIF Ledger",
+  "description": "A high-precision microservice health dashboard for Banking Integration Fabrics (BIF). Real-time surveillance of cross-border banking integration streams.",
+  "requestFramePermissions": []
+}
